@@ -1,9 +1,10 @@
 import ApiResponse from "../utils/apiResponse.js";
+import logger from "../utils/logger.js";
 
 
 const errorHandler = (err, req, res, next) => {
 
-    console.error(err);
+    logger.error("http.unhandled_error", { error: err });
 
     return ApiResponse.error(
         res,

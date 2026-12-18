@@ -1,5 +1,22 @@
 import brandraftarDB from "./br_dbconfig.js";
 import { sendAdminEnquiryMail, sendUserEnquiryMail } from "./br_mailer.js";
+import logger from "../utils/logger.js";
+
+const emailResultDetails = (result) => {
+    if (result.status === "rejected") {
+        return {
+            status: result.status,
+            error: result.reason?.message || String(result.reason),
+        };
+    }
+
+    return {
+        status: result.status,
+        messageId: result.value?.messageId,
+        acceptedCount: result.value?.accepted?.length,
+        rejectedCount: result.value?.rejected?.length,
+    };
+};
 
 const brController = {
     createEnquiry: async (req, res) => {
@@ -8,6 +25,13 @@ const brController = {
 
             // Validate the input data
             if (!name || !email || !phone) {
+                logger.warn("brandraftar.enquiry.validation_failed", {
+                    missingFields: [
+                        ...(!name ? ["name"] : []),
+                        ...(!email ? ["email"] : []),
+                        ...(!phone ? ["phone"] : []),
+                    ],
+                });
                 return res.status(400).json({ error: 'Name, email, and phone are required.' });
             }
 
@@ -17,8 +41,11 @@ const brController = {
             );
 
             if (result.affectedRows === 0) {
+                logger.error("brandraftar.enquiry.insert_failed");
                 return res.status(500).json({ error: 'Failed to create enquiry.' });
             }
+
+            logger.info("brandraftar.enquiry.created", { enquiryId: result.insertId });
 
             // Send confirmation email
 
@@ -29,21 +56,22 @@ const brController = {
                 sendUserEnquiryMail(emilPayload),
             ]);
 
-            if (adminResult?.status === "rejected") {
-                console.error("Failed to send admin enquiry email:", adminResult.reason);
-            }
-            if (userResult?.status === "rejected") {
-                console.error("Failed to send user enquiry email:", userResult.reason);
-            }
-
-            console.log('admin result:', adminResult);
-            console.log('user result:', userResult);
+            const adminEmailDetails = emailResultDetails(adminResult);
+            const userEmailDetails = emailResultDetails(userResult);
+            logger[adminResult.status === "rejected" ? "error" : "info"]("brandraftar.enquiry.admin_email_result", {
+                enquiryId: result.insertId,
+                ...adminEmailDetails,
+            });
+            logger[userResult.status === "rejected" ? "error" : "info"]("brandraftar.enquiry.user_email_result", {
+                enquiryId: result.insertId,
+                ...userEmailDetails,
+            });
 
             return res.status(201).json({ success: true, message: 'Enquiry created successfully.' });
 
         }
         catch (error) {
-            console.error('Error creating enquiry:', error);
+            logger.error("brandraftar.enquiry.create_failed", { error });
             return res.status(500).json({ error: 'An error occurred while creating the enquiry.' });
         }
     }

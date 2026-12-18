@@ -7,6 +7,7 @@ import bookingRoutes from './modules/booking/booking.routes.js'
 import consumerServicesRoutes from './modules/consumerServices/consumerServices.routes.js';
 import brandRaftarRoutes from './brandRaftar/br_routes.js';
 import cors from 'cors';
+import logger from './utils/logger.js';
 
 dotenv.config();
 
@@ -29,5 +30,5 @@ app.use("/api/brandRaftar", brandRaftarRoutes);
 
 app.use(errorHandler);
 app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
+    logger.info("server.started", { port: PORT });
 })
