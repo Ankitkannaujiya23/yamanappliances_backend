@@ -36,6 +36,8 @@ const brController = {
                 console.error("Failed to send user enquiry email:", userResult.reason);
             }
 
+            console.log('admin result:', adminResult);
+            console.log('user result:', userResult);
 
             return res.status(201).json({ success: true, message: 'Enquiry created successfully.' });
 
